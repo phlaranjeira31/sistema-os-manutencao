@@ -21,13 +21,6 @@ import {
   obterDataTerminoRelatorio,
   obterDuracaoRelatorioMinutos,
 } from "@/src/lib/kpiColaborador";
-import {
-  formatarDuracaoParada,
-  obterDuracaoParadaMinutos,
-  obterFimTecnicoParada,
-  paradaEstaEmAberto,
-  resumirParadas,
-} from "@/src/lib/kpiMaquinaParada";
 import BotaoPDFMaquina from "@/components/BotaoPDFMaquina";
 import BotaoExcelMaquina from "./BotaoExcelMaquina";
 import GraficosMaquina from "./GraficosMaquina";
@@ -170,52 +163,6 @@ export default async function DashboardMaquinaPage({
     notFound();
   }
 
-  /*
-   * A análise de indisponibilidade usa a data REAL em que
-   * a máquina parou como referência do período, e não createdAt.
-   *
-   * Assim, uma máquina que parou antes da OS ser aberta continua
-   * aparecendo no mês/dia correto do histórico de paradas.
-   */
-  const ordensParadaPeriodo =
-    await prisma.ordemServico.findMany({
-      where: {
-        maquinaId: maquina.id,
-
-        dataParada: {
-          not: null,
-
-          ...(dataInicio
-            ? {
-                gte:
-                  dataInicio,
-              }
-            : {}),
-
-          ...(dataFim
-            ? {
-                lte:
-                  dataFim,
-              }
-            : {}),
-        },
-      },
-
-      select: {
-        id: true,
-        numero: true,
-        descricao: true,
-        status: true,
-        prioridade: true,
-        dataParada: true,
-        registroFinal: true,
-      },
-
-      orderBy: {
-        dataParada: "desc",
-      },
-    });
-
   const ordens = maquina.ordens;
   const total = ordens.length;
 
@@ -237,95 +184,12 @@ export default async function DashboardMaquinaPage({
 
   const abertas = naoIniciadas + emAndamento;
 
-  const baseTaxaResolucao =
-    Math.max(
-      0,
-      total - canceladas
-    );
-
   const taxaResolucao =
-    baseTaxaResolucao > 0
-      ? Math.round(
-          (concluidas /
-            baseTaxaResolucao) *
-            100
-        )
-      : 0;
+    total > 0 ? Math.round((concluidas / total) * 100) : 0;
 
   const ordensConcluidas = ordens.filter(
     (os) => os.status === "CONCLUIDA"
   );
-
-  /*
-   * ==========================================================
-   * HISTÓRICO DE MÁQUINA PARADA
-   * ==========================================================
-   *
-   * Início: dataParada informada na abertura da OS.
-   * Fim: Data/Hora real de término do relatório técnico.
-   *
-   * Para OS ainda abertas, a duração é calculada até agora.
-   * Para OS canceladas sem término técnico, não inventamos
-   * duração usando updatedAt.
-   */
-  const agoraParadas =
-    new Date();
-
-  const resumoParadas =
-    resumirParadas(
-      ordensParadaPeriodo,
-      agoraParadas
-    );
-
-  const historicoParadas =
-    ordensParadaPeriodo
-      .map((os) => {
-        const fimTecnico =
-          obterFimTecnicoParada(
-            os
-          );
-
-        const duracaoMinutos =
-          obterDuracaoParadaMinutos(
-            os,
-            agoraParadas
-          );
-
-        const emAberto =
-          paradaEstaEmAberto(
-            os
-          );
-
-        return {
-          id: os.id,
-          numero: os.numero,
-          descricao:
-            os.descricao,
-          status: os.status,
-          prioridade:
-            os.prioridade,
-          inicio:
-            os.dataParada!,
-          fimTecnico,
-          duracaoMinutos,
-          emAberto,
-        };
-      })
-      .sort(
-        (a, b) =>
-          new Date(
-            b.inicio
-          ).getTime() -
-          new Date(
-            a.inicio
-          ).getTime()
-      );
-
-  const paradaAtual =
-    historicoParadas.find(
-      (item) =>
-        item.emAberto
-    ) ?? null;
 
   /*
    * ==========================================================
@@ -578,88 +442,24 @@ export default async function DashboardMaquinaPage({
     ).length,
   }));
 
-  const dadosExcel = ordens.map((os) => {
-    const fimTecnico =
-      os.status ===
-        "CONCLUIDA"
-        ? obterDataTerminoRelatorio(
-            os.registroFinal
-          )
-        : null;
-
-    const duracaoParada =
-      obterDuracaoParadaMinutos(
-        os,
-        agoraParadas
-      );
-
-    return {
-      numero: os.numero,
-      setor:
-        maquina.setor.nome,
-      maquina:
-        maquina.nome,
-      descricao:
-        os.descricao,
-      status:
-        statusLabel(
-          os.status
-        ),
-      prioridade:
-        prioridadeLabel(
-          os.prioridade
-        ),
-      criadaEm:
-        formatDateTime(
-          os.createdAt
-        ),
-      concluidaEm:
-        fimTecnico
-          ? formatDateTime(
-              fimTecnico
-            )
-          : "-",
-      maquinaParada:
-        os.dataParada
-          ? "Sim"
-          : "Não",
-      paradaDesde:
-        os.dataParada
-          ? formatDateTime(
-              os.dataParada
-            )
-          : "-",
-      fimParada:
-        os.dataParada &&
-        fimTecnico
-          ? formatDateTime(
-              fimTecnico
-            )
-          : paradaEstaEmAberto(
-                os
-              )
-            ? "Em andamento"
-            : "-",
-      tempoParado:
-        os.dataParada
-          ? formatarDuracaoParada(
-              duracaoParada
-            )
-          : "-",
-      responsavel:
-        os.responsaveis.length
-          ? os.responsaveis
-              .map(
-                (
-                  responsavel
-                ) =>
-                  responsavel
-                    .user.nome
-              )
-              .join(", ")
-          : "-",
-    };
-  });
+  const dadosExcel = ordens.map((os) => ({
+    numero: os.numero,
+    setor: maquina.setor.nome,
+    maquina: maquina.nome,
+    descricao: os.descricao,
+    status: statusLabel(os.status),
+    prioridade: prioridadeLabel(os.prioridade),
+    criadaEm: formatDateTime(os.createdAt),
+    concluidaEm:
+      os.status === "CONCLUIDA"
+        ? formatDateTime(os.dataConclusao ?? os.updatedAt)
+        : "-",
+    responsavel: os.responsaveis.length
+      ? os.responsaveis
+          .map((responsavel) => responsavel.user.nome)
+          .join(", ")
+      : "-",
+  }));
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#050816] px-3 py-6 text-white sm:px-4 md:px-8 lg:px-10">
@@ -708,88 +508,22 @@ export default async function DashboardMaquinaPage({
               canceladas={canceladas}
               taxaResolucao={taxaResolucao}
               tempoMedioHoras={tempoMedioHoras}
-              resumoParadas={
-                resumoParadas
-              }
-              paradas={historicoParadas.map(
-                (item) => ({
-                  numero:
-                    item.numero,
-                  descricao:
-                    item.descricao,
-                  inicio:
-                    formatDateTime(
-                      item.inicio
-                    ),
-                  fim:
-                    item.emAberto
-                      ? "Em andamento"
-                      : item.fimTecnico
-                        ? formatDateTime(
-                            item.fimTecnico
-                          )
-                        : "Sem término técnico",
-                  duracao:
-                    formatarDuracaoParada(
-                      item.duracaoMinutos
-                    ),
-                  situacao:
-                    item.emAberto
-                      ? "PARADA ATUAL"
-                      : statusLabel(
-                          item.status
-                        ),
-                })
-              )}
-              ordens={ordens.map((os) => {
-                const terminoReal =
-                  os.status ===
-                    "CONCLUIDA"
-                    ? obterDataTerminoRelatorio(
-                        os.registroFinal
-                      )
-                    : null;
-
-                return {
-                  numero:
-                    os.numero,
-                  descricao:
-                    os.descricao,
-                  status:
-                    statusLabel(
-                      os.status
-                    ),
-                  prioridade:
-                    prioridadeLabel(
-                      os.prioridade
-                    ),
-                  criadaEm:
-                    formatDate(
-                      os.createdAt
-                    ),
-                  concluidaEm:
-                    terminoReal
-                      ? formatDate(
-                          terminoReal
-                        )
-                      : "-",
-                  responsavel:
-                    os.responsaveis.length
-                      ? os.responsaveis
-                          .map(
-                            (
-                              responsavel
-                            ) =>
-                              responsavel
-                                .user
-                                .nome
-                          )
-                          .join(
-                            ", "
-                          )
-                      : "-",
-                };
-              })}
+              ordens={ordens.map((os) => ({
+                numero: os.numero,
+                descricao: os.descricao,
+                status: statusLabel(os.status),
+                prioridade: prioridadeLabel(os.prioridade),
+                criadaEm: formatDate(os.createdAt),
+                concluidaEm:
+                  os.status === "CONCLUIDA"
+                    ? formatDate(os.dataConclusao ?? os.updatedAt)
+                    : "-",
+                responsavel: os.responsaveis.length
+                  ? os.responsaveis
+                      .map((responsavel) => responsavel.user.nome)
+                      .join(", ")
+                  : "-",
+              }))}
             />
 
             <BotaoExcelMaquina
@@ -804,39 +538,6 @@ export default async function DashboardMaquinaPage({
               canceladas={canceladas}
               taxaResolucao={taxaResolucao}
               tempoMedio={formatarHoras(tempoMedioHoras)}
-              resumoParadas={
-                resumoParadas
-              }
-              paradas={historicoParadas.map(
-                (item) => ({
-                  numero:
-                    item.numero,
-                  descricao:
-                    item.descricao,
-                  inicio:
-                    formatDateTime(
-                      item.inicio
-                    ),
-                  fim:
-                    item.emAberto
-                      ? "Em andamento"
-                      : item.fimTecnico
-                        ? formatDateTime(
-                            item.fimTecnico
-                          )
-                        : "Sem término técnico",
-                  duracao:
-                    formatarDuracaoParada(
-                      item.duracaoMinutos
-                    ),
-                  situacao:
-                    item.emAberto
-                      ? "PARADA ATUAL"
-                      : statusLabel(
-                          item.status
-                        ),
-                })
-              )}
               ordens={dadosExcel}
             />
 
@@ -978,7 +679,7 @@ export default async function DashboardMaquinaPage({
           <ResumoCard
             titulo="Concluídas"
             valor={concluidas}
-            descricao={`${taxaResolucao}% das OS válidas`}
+            descricao={`${taxaResolucao}% do total`}
             progresso={taxaResolucao}
             icon={<CheckCircle2 size={21} />}
             estilo="green"
@@ -1005,7 +706,7 @@ export default async function DashboardMaquinaPage({
           <ResumoCard
             titulo="Taxa de resolução"
             valor={`${taxaResolucao}%`}
-            descricao="Canceladas fora do cálculo"
+            descricao="Concluídas sobre o total"
             progresso={taxaResolucao}
             icon={<Gauge size={21} />}
             estilo="green"
@@ -1042,188 +743,6 @@ export default async function DashboardMaquinaPage({
           />
         </section>
 
-        <section className="overflow-hidden rounded-3xl border border-red-400/10 bg-[linear-gradient(120deg,rgba(239,68,68,.035),rgba(255,255,255,.02)_45%,rgba(255,255,255,.02))] shadow-2xl shadow-black/20">
-          <div className="flex flex-col gap-4 border-b border-white/10 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.13em] text-red-300">
-                <Clock3 size={16} />
-                Histórico de indisponibilidade
-              </div>
-
-              <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-white">
-                Máquina parada
-              </h2>
-
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-400">
-                O início vem do campo “Data e horário em que a máquina parou”.
-                O fim utiliza exclusivamente o término real informado no relatório técnico.
-              </p>
-            </div>
-
-            {paradaAtual ? (
-              <div className="rounded-2xl border border-red-400/20 bg-red-400/[0.07] px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-[0.1em] text-red-300">
-                  Parada atual
-                </p>
-
-                <p className="mt-1 text-sm font-black text-white">
-                  OS #{paradaAtual.numero} • desde {formatDateTime(paradaAtual.inicio)}
-                </p>
-
-                <p className="mt-1 text-xs font-bold text-red-200/75">
-                  {formatarDuracaoParada(paradaAtual.duracaoMinutos)} de indisponibilidade até agora
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-[0.1em] text-emerald-300">
-                  Situação atual
-                </p>
-
-                <p className="mt-1 text-sm font-black text-white">
-                  Sem parada aberta
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-5 sm:p-6">
-            <ParadaMetric
-              label="Paradas registradas"
-              value={String(resumoParadas.registradas)}
-              helper="OS com data/hora de parada"
-              tone="red"
-            />
-
-            <ParadaMetric
-              label="Paradas agora"
-              value={String(resumoParadas.emAberto)}
-              helper="Indisponibilidades ainda abertas"
-              tone={resumoParadas.emAberto > 0 ? "red" : "green"}
-            />
-
-            <ParadaMetric
-              label="Tempo total parado"
-              value={formatarDuracaoParada(resumoParadas.totalMinutos)}
-              helper={`${resumoParadas.concluidasComDuracao} parada(s) concluída(s) com duração válida`}
-              tone="orange"
-            />
-
-            <ParadaMetric
-              label="Média por parada"
-              value={formatarDuracaoParada(resumoParadas.mediaMinutos)}
-              helper="Somente paradas concluídas tecnicamente"
-              tone="cyan"
-            />
-
-            <ParadaMetric
-              label="Maior parada"
-              value={formatarDuracaoParada(resumoParadas.maiorMinutos)}
-              helper={`${resumoParadas.coberturaTecnica}% de cobertura técnica`}
-              tone="violet"
-            />
-          </div>
-
-          <div className="border-t border-white/10 p-5 sm:p-6">
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h3 className="text-lg font-black text-white">
-                  Histórico das paradas
-                </h3>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Paradas abertas mostram duração até o momento atual.
-                </p>
-              </div>
-
-              <span className="w-fit rounded-xl border border-white/10 bg-[#050816] px-3 py-2 text-xs font-bold text-slate-400">
-                {historicoParadas.length} ocorrência(s)
-              </span>
-            </div>
-
-            <div className="overflow-x-auto rounded-2xl border border-white/10">
-              <table className="w-full min-w-[980px] border-collapse text-sm">
-                <thead className="bg-[#080d1f]">
-                  <tr className="text-left text-[10px] font-black uppercase tracking-[0.08em] text-slate-500">
-                    <th className="px-4 py-3">OS</th>
-                    <th className="px-4 py-3">Início da parada</th>
-                    <th className="px-4 py-3">Fim técnico</th>
-                    <th className="px-4 py-3">Tempo parado</th>
-                    <th className="px-4 py-3">Situação</th>
-                    <th className="px-4 py-3">Descrição</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {historicoParadas.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="px-4 py-10 text-center text-sm text-slate-500"
-                      >
-                        Nenhuma OS desta máquina registrou data/hora de parada no período.
-                      </td>
-                    </tr>
-                  ) : (
-                    historicoParadas.map((item, index) => (
-                      <tr
-                        key={item.id}
-                        className={`border-t border-white/[0.07] ${
-                          index % 2 === 0 ? "bg-[#060b18]" : "bg-[#040817]"
-                        }`}
-                      >
-                        <td className="px-4 py-3 font-black text-cyan-300">
-                          #{item.numero}
-                        </td>
-
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-300">
-                          {formatDateTime(item.inicio)}
-                        </td>
-
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-300">
-                          {item.emAberto
-                            ? "Em andamento"
-                            : item.fimTecnico
-                              ? formatDateTime(item.fimTecnico)
-                              : "Sem término técnico"}
-                        </td>
-
-                        <td className="whitespace-nowrap px-4 py-3 font-black text-white">
-                          {formatarDuracaoParada(item.duracaoMinutos)}
-                        </td>
-
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full border px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.07em] ${
-                              item.emAberto
-                                ? "border-red-400/20 bg-red-400/[0.07] text-red-300"
-                                : item.fimTecnico
-                                  ? "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300"
-                                  : "border-amber-400/20 bg-amber-400/[0.07] text-amber-300"
-                            }`}
-                          >
-                            {item.emAberto
-                              ? "Parada atual"
-                              : item.fimTecnico
-                                ? "Encerrada"
-                                : "Sem fim técnico"}
-                          </span>
-                        </td>
-
-                        <td className="max-w-[360px] px-4 py-3 text-slate-400">
-                          <p className="line-clamp-2">
-                            {item.descricao}
-                          </p>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
         <GraficosMaquina
           status={{
             naoIniciadas,
@@ -1255,7 +774,7 @@ export default async function DashboardMaquinaPage({
           </div>
 
           <div className="w-full overflow-x-auto rounded-2xl border border-white/10">
-            <table className="w-full min-w-[1290px] border-collapse text-sm">
+            <table className="w-full min-w-[1120px] border-collapse text-sm">
               <thead className="bg-cyan-400 text-slate-950">
                 <tr>
                   <th className="px-4 py-3 text-left">Nº</th>
@@ -1264,7 +783,6 @@ export default async function DashboardMaquinaPage({
                   <th className="px-4 py-3 text-left">Prioridade</th>
                   <th className="px-4 py-3 text-left">Criada em</th>
                   <th className="px-4 py-3 text-left">Concluída em</th>
-                  <th className="px-4 py-3 text-left">Máquina parada</th>
                   <th className="px-4 py-3 text-left">Responsável</th>
                   <th className="px-4 py-3 text-left">Ação</th>
                 </tr>
@@ -1274,7 +792,7 @@ export default async function DashboardMaquinaPage({
                 {ordens.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={8}
                       className="px-4 py-12 text-center text-slate-400"
                     >
                       Nenhuma OS encontrada para esta máquina.
@@ -1315,44 +833,9 @@ export default async function DashboardMaquinaPage({
                       <td className="px-4 py-4 text-slate-300">
                         {os.status === "CONCLUIDA"
                           ? formatDate(
-                              obterDataTerminoRelatorio(
-                                os.registroFinal
-                              )
+                              os.dataConclusao ?? os.updatedAt
                             )
                           : "-"}
-                      </td>
-
-                      <td className="px-4 py-4">
-                        {os.dataParada ? (
-                          <div>
-                            <span
-                              className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-black uppercase ${
-                                paradaEstaEmAberto(os)
-                                  ? "border-red-400/20 bg-red-400/[0.07] text-red-300"
-                                  : "border-orange-400/20 bg-orange-400/[0.06] text-orange-300"
-                              }`}
-                            >
-                              {paradaEstaEmAberto(os)
-                                ? "Parada agora"
-                                : "Registrada"}
-                            </span>
-
-                            <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                              {formatDateTime(
-                                os.dataParada
-                              )}
-                              {" • "}
-                              {formatarDuracaoParada(
-                                obterDuracaoParadaMinutos(
-                                  os,
-                                  agoraParadas
-                                )
-                              )}
-                            </p>
-                          </div>
-                        ) : (
-                          <span className="text-slate-700">—</span>
-                        )}
                       </td>
 
                       <td className="px-4 py-4 text-slate-300">
@@ -1383,54 +866,6 @@ export default async function DashboardMaquinaPage({
         </section>
       </div>
     </main>
-  );
-}
-
-function ParadaMetric({
-  label,
-  value,
-  helper,
-  tone,
-}: {
-  label: string;
-  value: string;
-  helper: string;
-  tone:
-    | "red"
-    | "orange"
-    | "cyan"
-    | "violet"
-    | "green";
-}) {
-  const styles = {
-    red:
-      "border-red-400/15 bg-red-400/[0.035] text-red-300",
-    orange:
-      "border-orange-400/15 bg-orange-400/[0.035] text-orange-300",
-    cyan:
-      "border-cyan-400/15 bg-cyan-400/[0.035] text-cyan-300",
-    violet:
-      "border-violet-400/15 bg-violet-400/[0.035] text-violet-300",
-    green:
-      "border-emerald-400/15 bg-emerald-400/[0.035] text-emerald-300",
-  };
-
-  return (
-    <div
-      className={`rounded-2xl border p-4 ${styles[tone]}`}
-    >
-      <p className="text-[9px] font-black uppercase tracking-[0.09em] text-slate-500">
-        {label}
-      </p>
-
-      <p className="mt-2 text-2xl font-black tracking-[-0.035em] text-white">
-        {value}
-      </p>
-
-      <p className="mt-1 text-[10px] leading-5 text-slate-600">
-        {helper}
-      </p>
-    </div>
   );
 }
 

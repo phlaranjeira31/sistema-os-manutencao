@@ -17,7 +17,6 @@ import {
   Download,
   FileSpreadsheet,
   Gauge,
-  LockKeyhole,
   Search,
   ShieldCheck,
   Target,
@@ -146,38 +145,6 @@ export default async function DashboardColaboradoresPage({
   if (!session) {
     redirect("/login");
   }
-
-  const usuarioId =
-    String(
-      (
-        session.user as
-          | {
-              id?: string;
-            }
-          | undefined
-      )?.id ?? ""
-    ).trim();
-
-  const usuarioAcesso =
-    usuarioId
-      ? await prisma.user.findUnique({
-          where: {
-            id: usuarioId,
-          },
-
-          select: {
-            ativo: true,
-            perfil: true,
-          },
-        })
-      : null;
-
-  const isAdmin =
-    Boolean(
-      usuarioAcesso?.ativo &&
-        usuarioAcesso.perfil ===
-          "ADMIN"
-    );
 
   const params =
     await searchParams;
@@ -806,18 +773,6 @@ export default async function DashboardColaboradoresPage({
           </div>
 
           <div className="hidden items-center gap-3 sm:flex">
-            {isAdmin && (
-              <Link
-                href="/admin/dashboard-colaboradores/kpi-gerencial"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-violet-400/20 bg-violet-400/[0.05] px-4 text-[13px] font-semibold text-violet-200 transition hover:border-violet-400/40 hover:bg-violet-400/[0.1]"
-              >
-                <LockKeyhole
-                  size={16}
-                />
-                KPI Gerencial
-              </Link>
-            )}
-
             <Link
               href="/admin/os"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 text-[13px] font-semibold text-slate-300 transition hover:border-cyan-400/30 hover:text-cyan-200"

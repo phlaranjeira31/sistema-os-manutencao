@@ -67,38 +67,6 @@ enum AcaoAuditoria {
   EXPORTAR
 }
 
-enum CriticidadePeca {
-  BAIXA
-  MEDIA
-  ALTA
-  CRITICA
-}
-
-enum TipoMovimentacaoPeca {
-  ENTRADA
-  SAIDA
-  AJUSTE_ENTRADA
-  AJUSTE_SAIDA
-}
-
-enum OrigemMovimentacaoPeca {
-  OS
-  PREVENTIVA
-  TROCA_AVULSA
-  REPOSICAO_ESTOQUE
-  INVENTARIO
-  OUTRO
-}
-
-enum TipoIntervencaoPeca {
-  SUBSTITUICAO
-  INSTALACAO
-  REMOCAO
-  REPARO
-  CONSUMO
-  OUTRO
-}
-
 model Empresa {
   id    String  @id @default(cuid())
   nome  String  @unique
@@ -116,7 +84,6 @@ model Empresa {
   ordens            OrdemServico[]
   preventivas       OrdemPreventiva[]
   planosPreventivos PlanoPreventivo[]
-  pecas             Peca[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -153,8 +120,6 @@ model User {
   execucoesPreventivasConcluidas  ExecucaoPreventiva[]            @relation("ExecucaoPreventivaConcluidaPor")
 
   logsAuditoria LogAuditoria[] @relation("UsuarioAuditoria")
-
-  movimentacoesPeca MovimentacaoPeca[] @relation("MovimentacaoPecaUsuario")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -244,9 +209,6 @@ model Maquina {
   preventivas       OrdemPreventiva[]
   planosPreventivos PlanoPreventivo[]
 
-  pecas             MaquinaPeca[]
-  movimentacoesPeca MovimentacaoPeca[]
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -288,8 +250,6 @@ model OrdemServico {
 
   responsaveis ResponsavelOS[]
   fotos        FotoOS[]
-
-  movimentacoesPeca MovimentacaoPeca[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -480,8 +440,6 @@ model ExecucaoPreventiva {
 
   responsaveis ResponsavelExecucaoPreventiva[]
 
-  movimentacoesPeca MovimentacaoPeca[]
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -505,131 +463,6 @@ model ResponsavelExecucaoPreventiva {
   @@unique([execucaoId, userId])
   @@index([execucaoId])
   @@index([userId])
-}
-
-model Peca {
-  id String @id @default(cuid())
-
-  codigo    String
-  nome      String
-  descricao String?
-
-  fabricante String?
-  modelo     String?
-  partNumber String?
-  categoria  String?
-
-  unidade String @default("UN")
-
-  ativo Boolean @default(true)
-
-  empresaId String?
-  empresa   Empresa? @relation(fields: [empresaId], references: [id], onDelete: SetNull)
-
-  aplicacoes    MaquinaPeca[]
-  estoque       EstoquePeca?
-  movimentacoes MovimentacaoPeca[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([codigo, empresaId])
-  @@index([empresaId])
-  @@index([nome])
-  @@index([categoria])
-  @@index([ativo])
-}
-
-model MaquinaPeca {
-  id String @id @default(cuid())
-
-  maquinaId String
-  maquina   Maquina @relation(fields: [maquinaId], references: [id], onDelete: Cascade)
-
-  pecaId String
-  peca   Peca   @relation(fields: [pecaId], references: [id], onDelete: Cascade)
-
-  quantidadeInstalada Int @default(1)
-
-  criticidade CriticidadePeca @default(MEDIA)
-
-  localAplicacao String?
-  observacoes    String?
-
-  ativo Boolean @default(true)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([maquinaId, pecaId])
-  @@index([maquinaId])
-  @@index([pecaId])
-  @@index([criticidade])
-  @@index([ativo])
-}
-
-model EstoquePeca {
-  id String @id @default(cuid())
-
-  pecaId String @unique
-  peca   Peca   @relation(fields: [pecaId], references: [id], onDelete: Cascade)
-
-  quantidadeAtual Int  @default(0)
-  estoqueMinimo   Int  @default(0)
-  estoqueMaximo   Int?
-
-  localizacao String?
-  observacoes String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([quantidadeAtual])
-}
-
-model MovimentacaoPeca {
-  id String @id @default(cuid())
-
-  pecaId String
-  peca   Peca   @relation(fields: [pecaId], references: [id], onDelete: Restrict)
-
-  tipo   TipoMovimentacaoPeca
-  origem OrigemMovimentacaoPeca
-
-  tipoIntervencao TipoIntervencaoPeca?
-
-  quantidade Int
-
-  saldoAnterior  Int
-  saldoPosterior Int
-
-  maquinaId String?
-  maquina   Maquina? @relation(fields: [maquinaId], references: [id], onDelete: SetNull)
-
-  ordemServicoId String?
-  ordemServico   OrdemServico? @relation(fields: [ordemServicoId], references: [id], onDelete: SetNull)
-
-  execucaoPreventivaId String?
-  execucaoPreventiva   ExecucaoPreventiva? @relation(fields: [execucaoPreventivaId], references: [id], onDelete: SetNull)
-
-  usuarioId String?
-  usuario   User?   @relation("MovimentacaoPecaUsuario", fields: [usuarioId], references: [id], onDelete: SetNull)
-
-  motivo      String?
-  observacoes String?
-
-  dataMovimentacao DateTime @default(now())
-  createdAt        DateTime @default(now())
-
-  @@index([pecaId])
-  @@index([maquinaId])
-  @@index([ordemServicoId])
-  @@index([execucaoPreventivaId])
-  @@index([usuarioId])
-  @@index([tipo])
-  @@index([origem])
-  @@index([tipoIntervencao])
-  @@index([dataMovimentacao])
 }
 
 model LogAuditoria {

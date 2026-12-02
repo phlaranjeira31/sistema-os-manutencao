@@ -8,7 +8,6 @@ import {
   Activity,
   Building2,
   CalendarDays,
-  Clock3,
   Factory,
   Filter,
   Gauge,
@@ -56,7 +55,6 @@ type FiltrosIniciais = {
   maquina: string;
   colaborador: string;
   criadoPor: string;
-  maquinaParada: string;
 };
 
 type Props = {
@@ -511,37 +509,6 @@ export default function FiltrosIndicadoresOS({
                 </option>
               )
             )}
-          </select>
-        </Campo>
-
-        <Campo
-          label="Máquina parada"
-          icon={
-            <Clock3
-              size={14}
-            />
-          }
-        >
-          <select
-            name="maquinaParada"
-            defaultValue={
-              filtrosIniciais.maquinaParada
-            }
-            className={
-              inputClass
-            }
-          >
-            <option value="">
-              Todas as OS
-            </option>
-
-            <option value="sim">
-              Com máquina parada
-            </option>
-
-            <option value="nao">
-              Sem indicação de parada
-            </option>
           </select>
         </Campo>
 
