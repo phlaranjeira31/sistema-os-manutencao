@@ -93,12 +93,12 @@ export default function MobileAdminMenu() {
             <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 pb-4 pt-[max(20px,env(safe-area-inset-top))]">
               <div className="min-w-0">
                 <h2 className="truncate text-2xl font-extrabold leading-tight">
-                  Sistema de OS
-                </h2>
+  DATA GSM
+</h2>
 
-                <p className="mt-1 text-sm text-slate-400">
-                  Menu administrador
-                </p>
+<p className="mt-1 text-sm text-slate-400">
+  Menu administrador
+</p>
               </div>
 
               <button

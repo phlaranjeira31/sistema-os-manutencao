@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sistema OS - Sequoia",
-  description: "Sistema de ordens de serviço e manutenção",
+  title: "DATA GSM - Sequoia",
+  description: "Gestão de Serviços de Manutenção",
 };
 
 export default function RootLayout({

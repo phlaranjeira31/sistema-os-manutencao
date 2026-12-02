@@ -692,18 +692,22 @@ export default async function AdminPage() {
           <div className="shrink-0 px-3 pb-2 pt-3">
             <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5 shadow-[0_10px_30px_rgba(0,0,0,.14)]">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/15 bg-cyan-400/[0.06] text-cyan-300">
-                  <Wrench size={18} />
-                </div>
+                <div className="flex h-12 w-16 shrink-0 items-center justify-center">
+  <img
+    src="/data-logo.png"
+    alt="DATA"
+    className="h-full w-full object-contain"
+  />
+</div>
 
                 <div className="min-w-0">
                   <h1 className="truncate text-[18px] font-black tracking-[-0.025em] text-white">
-                    Sistema de OS
-                  </h1>
+  DATA GSM
+</h1>
 
-                  <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
-                    Manutenção industrial • Sequoia
-                  </p>
+<p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+  Gestão de Serviços de Manutenção • Sequoia
+</p>
                 </div>
               </div>
             </div>
