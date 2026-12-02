@@ -23,6 +23,11 @@ import { prisma } from "@/src/lib/prisma";
 import {
   obterDataTerminoRelatorio,
 } from "@/src/lib/kpiColaborador";
+import {
+  formatarDuracaoParada,
+  obterDuracaoParadaMinutos,
+  paradaEstaEmAberto,
+} from "@/src/lib/kpiMaquinaParada";
 import BotaoPDFIndicadoresOS from "@/components/BotaoPDFIndicadoresOS";
 import BotaoExcelIndicadoresOS from "@/components/BotaoExcelIndicadoresOS";
 import FiltrosIndicadoresOS from "@/components/FiltrosIndicadoresOS";
@@ -41,6 +46,7 @@ type PageProps = {
     empresa?: string;
     maquina?: string;
     criadoPor?: string;
+    maquinaParada?: string;
   }>;
 };
 
@@ -109,6 +115,28 @@ function formatDate(
   return new Intl.DateTimeFormat(
     "pt-BR",
     {
+      timeZone:
+        "America/Sao_Paulo",
+    }
+  ).format(
+    new Date(date)
+  );
+}
+
+function formatDateTime(
+  date:
+    | Date
+    | string
+    | null
+    | undefined
+) {
+  if (!date) return "—";
+
+  return new Intl.DateTimeFormat(
+    "pt-BR",
+    {
+      dateStyle: "short",
+      timeStyle: "short",
       timeZone:
         "America/Sao_Paulo",
     }
@@ -330,6 +358,18 @@ export default async function IndicadoresOSPage({
       params?.criadoPor ??
         ""
     ).trim();
+
+  const maquinaParadaFiltro =
+    String(
+      params?.maquinaParada ??
+        ""
+    ).trim();
+
+  const maquinaParadaSelecionada =
+    maquinaParadaFiltro === "sim" ||
+    maquinaParadaFiltro === "nao"
+      ? maquinaParadaFiltro
+      : "";
 
   const statusSelecionado =
     STATUS_OPTIONS.some(
@@ -600,6 +640,21 @@ export default async function IndicadoresOSPage({
           }
         : {}),
 
+      ...(maquinaParadaSelecionada ===
+      "sim"
+        ? {
+            dataParada: {
+              not: null,
+            },
+          }
+        : maquinaParadaSelecionada ===
+            "nao"
+          ? {
+              dataParada:
+                null,
+            }
+          : {}),
+
       ...(colaboradorIdFiltro
         ? {
             responsaveis: {
@@ -641,6 +696,9 @@ export default async function IndicadoresOSPage({
       },
     });
 
+  const agoraParadas =
+    new Date();
+
   const ordensComDataReal =
     ordens.map((os) => ({
       ...os,
@@ -653,6 +711,19 @@ export default async function IndicadoresOSPage({
               os.registroFinal
             )
           : null,
+
+      duracaoParadaMinutos:
+        os.dataParada
+          ? obterDuracaoParadaMinutos(
+              os,
+              agoraParadas
+            )
+          : null,
+
+      paradaEmAberto:
+        paradaEstaEmAberto(
+          os
+        ),
     }));
 
   const totalOS =
@@ -679,6 +750,20 @@ export default async function IndicadoresOSPage({
       (os) =>
         os.status ===
         "CANCELADA"
+    ).length;
+
+  const totalComMaquinaParada =
+    ordensComDataReal.filter(
+      (os) =>
+        Boolean(
+          os.dataParada
+        )
+    ).length;
+
+  const totalParadasEmAberto =
+    ordensComDataReal.filter(
+      (os) =>
+        os.paradaEmAberto
     ).length;
 
   const baseTaxa =
@@ -1033,6 +1118,8 @@ export default async function IndicadoresOSPage({
                 colaboradorIdFiltro,
               criadoPor:
                 criadoPorIdFiltro,
+              maquinaParada:
+                maquinaParadaSelecionada,
             }}
             acoesExportacao={
               <>
@@ -1137,7 +1224,7 @@ export default async function IndicadoresOSPage({
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <InsightCard
               label="Taxa de conclusão"
               value={`${taxaConclusao}%`}
@@ -1175,6 +1262,24 @@ export default async function IndicadoresOSPage({
               }
               tone="green"
             />
+
+            <InsightCard
+              label="OS com máquina parada"
+              value={String(
+                totalComMaquinaParada
+              )}
+              helper={
+                totalParadasEmAberto > 0
+                  ? `${totalParadasEmAberto} parada(s) ainda em aberto`
+                  : "Nenhuma parada aberta no filtro"
+              }
+              icon={
+                <Clock3
+                  size={20}
+                />
+              }
+              tone="orange"
+            />
           </div>
         </section>
 
@@ -1211,7 +1316,7 @@ export default async function IndicadoresOSPage({
             </div>
 
             <div className="max-h-[720px] overflow-auto">
-              <table className="w-full min-w-[1320px] border-collapse">
+              <table className="w-full min-w-[1510px] border-collapse">
                 <thead className="sticky top-0 z-20 bg-[#080f20] shadow-[0_1px_0_rgba(255,255,255,.08)]">
                   <tr>
                     {[
@@ -1223,6 +1328,7 @@ export default async function IndicadoresOSPage({
                       "Status",
                       "Criada em",
                       "Concluída em",
+                      "Máquina parada",
                       "Responsável",
                     ].map(
                       (
@@ -1248,7 +1354,7 @@ export default async function IndicadoresOSPage({
                   0 ? (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={10}
                         className="px-5 py-14 text-center text-sm text-slate-500"
                       >
                         Nenhuma OS encontrada com os filtros selecionados.
@@ -1349,6 +1455,41 @@ export default async function IndicadoresOSPage({
                                   Sem data técnica
                                 </span>
                               )
+                            ) : (
+                              <span className="text-xs text-slate-700">
+                                —
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="min-w-[170px] px-4 py-3 align-top">
+                            {os.dataParada ? (
+                              <div>
+                                <span
+                                  className={`inline-flex rounded-full border px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.06em] ${
+                                    os.paradaEmAberto
+                                      ? "border-red-400/20 bg-red-400/[0.07] text-red-300"
+                                      : "border-orange-400/20 bg-orange-400/[0.06] text-orange-300"
+                                  }`}
+                                >
+                                  {os.paradaEmAberto
+                                    ? "Parada agora"
+                                    : "Parada registrada"}
+                                </span>
+
+                                <p className="mt-2 text-[10px] font-semibold text-slate-400">
+                                  Desde{" "}
+                                  {formatDateTime(
+                                    os.dataParada
+                                  )}
+                                </p>
+
+                                <p className="mt-1 text-xs font-black text-white">
+                                  {formatarDuracaoParada(
+                                    os.duracaoParadaMinutos
+                                  )}
+                                </p>
+                              </div>
                             ) : (
                               <span className="text-xs text-slate-700">
                                 —
