@@ -14,11 +14,11 @@ import {
   PlayCircle,
   ShieldCheck,
   TrendingUp,
-  Wrench,
   XCircle,
 } from "lucide-react";
 
 import { authOptions } from "@/src/lib/auth";
+import DataGsmBrand from "@/components/DataGsmBrand";
 import HeaderUsuario from "@/components/HeaderUsuario";
 import AdminMenu from "@/components/AdminMenu";
 import AssistenteSistema from "@/components/AssistenteSistema";
@@ -690,26 +690,8 @@ export default async function AdminPage() {
       <div className="flex min-h-screen min-w-0 lg:h-full lg:min-h-0">
         <aside className="hidden h-full w-[280px] shrink-0 flex-col border-r border-white/[0.07] bg-[linear-gradient(180deg,#020617_0%,#03081a_100%)] lg:flex">
           <div className="shrink-0 px-3 pb-2 pt-3">
-            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5 shadow-[0_10px_30px_rgba(0,0,0,.14)]">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-16 shrink-0 items-center justify-center">
-  <img
-    src="/data-logo.png"
-    alt="DATA"
-    className="h-full w-full object-contain"
-  />
-</div>
-
-                <div className="min-w-0">
-                  <h1 className="truncate text-[18px] font-black tracking-[-0.025em] text-white">
-  DATA GSM
-</h1>
-
-<p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
-  Gestão de Serviços de Manutenção • Sequoia
-</p>
-                </div>
-              </div>
+            <div className="rounded-2xl border border-white/[0.07] bg-[linear-gradient(135deg,rgba(255,255,255,.035),rgba(255,255,255,.015))] p-3.5 shadow-[0_10px_30px_rgba(0,0,0,.14)]">
+              <DataGsmBrand />
             </div>
           </div>
 

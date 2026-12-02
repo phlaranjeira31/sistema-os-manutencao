@@ -3,6 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import AdminMenu from "@/components/AdminMenu";
+import DataGsmBrand from "@/components/DataGsmBrand";
 
 export default function MobileAdminMenu() {
   const [aberto, setAberto] = useState(false);
@@ -91,15 +92,7 @@ export default function MobileAdminMenu() {
             className="absolute left-0 top-0 flex h-[100dvh] w-[88vw] max-w-[360px] flex-col overflow-hidden border-r border-white/10 bg-[#020617] text-white shadow-2xl"
           >
             <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 pb-4 pt-[max(20px,env(safe-area-inset-top))]">
-              <div className="min-w-0">
-                <h2 className="truncate text-2xl font-extrabold leading-tight">
-  DATA GSM
-</h2>
-
-<p className="mt-1 text-sm text-slate-400">
-  Menu administrador
-</p>
-              </div>
+              <DataGsmBrand mobile />
 
               <button
                 type="button"
