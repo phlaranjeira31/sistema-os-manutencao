@@ -451,6 +451,31 @@ export default async function ListaPreventivasPage({
         10
     ) / 10;
 
+  const minutosExecutadosMes =
+    execucoesMes
+      .filter(
+        (execucao) =>
+          execucao.status ===
+          "CONCLUIDA"
+      )
+      .reduce(
+        (
+          total,
+          execucao
+        ) =>
+          total +
+          (execucao.duracaoRealMinutos ??
+            0),
+        0
+      );
+
+  const horasExecutadasMes =
+    Math.round(
+      (minutosExecutadosMes /
+        60) *
+        10
+    ) / 10;
+
   const serializarExecucao =
     (
       execucao: any
@@ -609,6 +634,8 @@ export default async function ListaPreventivasPage({
             concluidasMes,
 
             horasPrevistasMes,
+
+            horasExecutadasMes,
           }}
           execucoesMes={
             execucoesMesSerializadas

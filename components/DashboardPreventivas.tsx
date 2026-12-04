@@ -9,7 +9,6 @@ import {
   Clock3,
   Repeat2,
   TriangleAlert,
-  Trash2,
   Users,
   Wrench,
 } from "lucide-react";
@@ -76,6 +75,7 @@ type DashboardPreventivasProps = {
     atrasadas: number;
     concluidasMes: number;
     horasPrevistasMes: number;
+    horasExecutadasMes: number;
   };
 
   execucoesMes: ExecucaoDashboard[];
@@ -472,7 +472,7 @@ export default function DashboardPreventivas({
 
   return (
     <section className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <Indicador
           titulo="Planos ativos"
           valor={
@@ -544,6 +544,18 @@ export default function DashboardPreventivas({
             />
           }
           classe="border-violet-400/20 bg-violet-500/[0.06] text-violet-300"
+        />
+
+        <Indicador
+          titulo="Horas executadas"
+          valor={`${metricas.horasExecutadasMes}h`}
+          descricao="Tempo real concluído no mês"
+          icone={
+            <Activity
+              size={21}
+            />
+          }
+          classe="border-orange-400/20 bg-orange-500/[0.06] text-orange-300"
         />
       </div>
 
@@ -957,9 +969,6 @@ function ExecucaoCard({
   const [salvando, setSalvando] =
     useState(false);
 
-  const [removendo, setRemovendo] =
-    useState(false);
-
   const info =
     statusInfo(
       execucao.status,
@@ -986,60 +995,6 @@ function ExecucaoCard({
   const podeReagendar =
     execucao.status === "PROGRAMADA" ||
     execucao.status === "PENDENTE";
-
-  const podeRemoverOcorrencia =
-    execucao.status === "PROGRAMADA" ||
-    execucao.status === "PENDENTE";
-
-  async function removerOcorrencia() {
-    const dataAtual =
-      execucao.dataProgramada.slice(
-        0,
-        10
-      );
-
-    const confirmou =
-      window.confirm(
-        `Apagar esta preventiva programada do dia ${formatarData(
-          dataAtual
-        )}?\n\nSomente esta ocorrência será retirada do calendário. O plano preventivo, a recorrência e as próximas datas continuarão normalmente.`
-      );
-
-    if (!confirmou) {
-      return;
-    }
-
-    try {
-      setRemovendo(true);
-
-      const resposta = await fetch(
-        `/api/admin/os/preventivas/execucoes/${execucao.id}/cancelar`,
-        {
-          method: "PATCH",
-        }
-      );
-
-      const dados =
-        await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(
-          dados?.error ||
-            "Não foi possível apagar esta ocorrência."
-        );
-      }
-
-      router.refresh();
-    } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível apagar esta ocorrência."
-      );
-    } finally {
-      setRemovendo(false);
-    }
-  }
 
   async function salvarReagendamento() {
     if (!novaData) {
@@ -1257,9 +1212,8 @@ function ExecucaoCard({
       <div
         className={`mt-4 grid gap-2 ${
           !compacto &&
-          (podeReagendar ||
-            podeRemoverOcorrencia)
-            ? "sm:grid-cols-3"
+          podeReagendar
+            ? "grid-cols-2"
             : "grid-cols-1"
         }`}
       >
@@ -1273,11 +1227,7 @@ function ExecucaoCard({
                     !valor
                 )
               }
-              disabled={
-                salvando ||
-                removendo
-              }
-              className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-black text-slate-200 transition hover:border-cyan-400/30 hover:bg-cyan-500/10 hover:text-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-black text-slate-200 transition hover:border-cyan-400/30 hover:bg-cyan-500/10 hover:text-cyan-300"
             >
               {reagendando
                 ? "Fechar"
@@ -1285,37 +1235,9 @@ function ExecucaoCard({
             </button>
           )}
 
-        {!compacto &&
-          podeRemoverOcorrencia && (
-            <button
-              type="button"
-              onClick={
-                removerOcorrencia
-              }
-              disabled={
-                removendo ||
-                salvando
-              }
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-400/20 bg-red-500/[0.06] px-3 text-xs font-black text-red-300 transition hover:border-red-400/40 hover:bg-red-500/15 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Trash2
-                size={14}
-              />
-
-              {removendo
-                ? "Apagando..."
-                : "Apagar do dia"}
-            </button>
-          )}
-
         <Link
           href={`/admin/os/preventivas/execucoes/${execucao.id}`}
-          className={`inline-flex h-10 w-full items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 text-xs font-black text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950 ${
-            removendo ||
-            salvando
-              ? "pointer-events-none opacity-50"
-              : ""
-          }`}
+          className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 text-xs font-black text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950"
         >
           Abrir execução
         </Link>
