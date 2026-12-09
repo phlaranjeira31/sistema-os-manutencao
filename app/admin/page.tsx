@@ -690,9 +690,9 @@ export default async function AdminPage() {
       <div className="flex min-h-screen min-w-0 lg:h-full lg:min-h-0">
         <aside className="hidden h-full w-[280px] shrink-0 flex-col border-r border-white/[0.07] bg-[linear-gradient(180deg,#020617_0%,#03081a_100%)] lg:flex">
           <div className="shrink-0 px-3 pb-2 pt-3">
-            <div className="rounded-2xl border border-white/[0.07] bg-[linear-gradient(135deg,rgba(255,255,255,.035),rgba(255,255,255,.015))] p-3.5 shadow-[0_10px_30px_rgba(0,0,0,.14)]">
-              <DataGsmBrand />
-            </div>
+            <div className="rounded-2xl border border-white/[0.07] bg-[linear-gradient(135deg,rgba(255,255,255,.035),rgba(255,255,255,.015))] px-2 py-2 shadow-[0_10px_30px_rgba(0,0,0,.14)]">
+  <DataGsmBrand />
+</div>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto pb-2">

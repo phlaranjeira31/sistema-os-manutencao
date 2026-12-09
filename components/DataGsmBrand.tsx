@@ -20,8 +20,8 @@ export default function DataGsmBrand({
       <div
         className={`relative w-full ${
           mobile
-            ? "h-[58px] max-w-[270px]"
-            : "h-[56px] max-w-[225px]"
+            ? "h-[72px]"
+            : "h-[72px]"
         }`}
       >
         <Image
@@ -29,12 +29,8 @@ export default function DataGsmBrand({
           alt="DATA GSM - Gestão de Serviços de Manutenção"
           fill
           priority
-          sizes={
-            mobile
-              ? "270px"
-              : "225px"
-          }
-          className="object-contain object-left"
+          sizes="250px"
+          className="object-contain"
         />
       </div>
     </div>
