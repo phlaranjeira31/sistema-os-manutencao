@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DATA GSM - Sequoia",
+  title: "Data GSM - Sequoia",
   description: "Gestão de Serviços de Manutenção",
 };
 
